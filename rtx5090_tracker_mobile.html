@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="RTX 5090 Tracker">
+    <title>RTX 5090 Stock Tracker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #fff;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-top: 20px;
+        }
+
+        .logo {
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+
+        h1 {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            font-size: 14px;
+            opacity: 0.8;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+
+        .status-indicator {
+            width: 100%;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .status-checking {
+            background: rgba(255, 193, 7, 0.3);
+            border: 2px solid #ffc107;
+        }
+
+        .status-out {
+            background: rgba(244, 67, 54, 0.3);
+            border: 2px solid #f44336;
+        }
+
+        .status-in {
+            background: rgba(76, 175, 80, 0.3);
+            border: 2px solid #4caf50;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        label {
+            font-size: 14px;
+            font-weight: 500;
+            opacity: 0.9;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.9);
+            color: #333;
+            font-size: 16px;
+            font-family: inherit;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            background: rgba(255, 255, 255, 1);
+        }
+
+        .button {
+            width: 100%;
+            padding: 18px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: inherit;
+            margin-top: 10px;
+        }
+
+        .button-primary {
+            background: #4caf50;
+            color: white;
+            box-shadow: 0 4px 15px rgba(76, 175, 80, 0.4);
+        }
+
+        .button-primary:active {
+            transform: scale(0.98);
+        }
+
+        .button-primary:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .button-secondary {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .button-danger {
+            background: #f44336;
+            color: white;
+            box-shadow: 0 4px 15px rgba(244, 67, 54, 0.4);
+        }
+
+        .log {
+            max-height: 300px;
+            overflow-y: auto;
+            font-size: 12px;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 15px;
+            border-radius: 12px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .log-entry {
+            margin-bottom: 8px;
+            padding: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            word-wrap: break-word;
+        }
+
+        .log-entry.success {
+            background: rgba(76, 175, 80, 0.2);
+            border-left: 3px solid #4caf50;
+        }
+
+        .log-entry.error {
+            background: rgba(244, 67, 54, 0.2);
+            border-left: 3px solid #f44336;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-box {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            opacity: 0.8;
+        }
+
+        .notification-badge {
+            display: inline-block;
+            background: #f44336;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            margin-left: 5px;
+        }
+
+        .install-prompt {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            display: none;
+            text-align: center;
+        }
+
+        .install-prompt.show {
+            display: block;
+        }
+
+        @media (max-width: 400px) {
+            .stats {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">🎮</div>
+            <h1>RTX 5090 Tracker</h1>
+            <div class="subtitle">NVIDIA Marketplace Monitor</div>
+        </div>
+
+        <div class="install-prompt" id="installPrompt">
+            <p style="margin-bottom: 10px;">📱 Add to Home Screen for best experience!</p>
+            <button class="button button-secondary" onclick="showInstallInstructions()">How to Install</button>
+        </div>
+
+        <div class="card">
+            <div id="statusIndicator" class="status-indicator status-out">
+                ⏸️ Not Monitoring
+            </div>
+
+            <div class="controls">
+                <div class="input-group">
+                    <label>Check Interval</label>
+                    <select id="intervalSelect">
+                        <option value="60">1 minute</option>
+                        <option value="120">2 minutes</option>
+                        <option value="300" selected>5 minutes</option>
+                        <option value="600">10 minutes</option>
+                        <option value="900">15 minutes</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label>Your Email (for alerts) <span style="opacity: 0.6;">- Optional</span></label>
+                    <input type="email" id="emailInput" placeholder="your@email.com">
+                </div>
+
+                <button id="startBtn" class="button button-primary" onclick="toggleTracking()">
+                    Start Monitoring
+                </button>
+
+                <button class="button button-secondary" onclick="checkNow()">
+                    Check Now
+                </button>
+
+                <button class="button button-secondary" onclick="requestNotificationPermission()">
+                    Enable Notifications
+                </button>
+            </div>
+
+            <div class="stats">
+                <div class="stat-box">
+                    <div class="stat-value" id="checkCount">0</div>
+                    <div class="stat-label">Checks</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value" id="lastCheck">Never</div>
+                    <div class="stat-label">Last Check</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-bottom: 15px; font-size: 16px;">📝 Activity Log</h3>
+            <div class="log" id="logContainer">
+                <div class="log-entry">Waiting to start monitoring...</div>
+            </div>
+            <button class="button button-secondary" onclick="clearLog()" style="margin-top: 10px;">
+                Clear Log
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Configuration
+        const CONFIG = {
+            checkUrl: 'https://marketplace.nvidia.com/fi-fi/consumer/graphics-cards/',
+            corsProxy: 'https://api.allorigins.win/raw?url=',
+            searchTerm: '5090'
+        };
+
+        // State
+        let state = {
+            isTracking: false,
+            intervalId: null,
+            checkCount: 0,
+            lastStatus: null,
+            notificationsEnabled: false
+        };
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadSettings();
+            checkNotificationPermission();
+            showInstallPromptIfNeeded();
+            addLog('App initialized. Ready to track RTX 5090 stock!', 'info');
+        });
+
+        // Settings persistence
+        function saveSettings() {
+            const settings = {
+                interval: document.getElementById('intervalSelect').value,
+                email: document.getElementById('emailInput').value,
+                checkCount: state.checkCount
+            };
+            localStorage.setItem('trackerSettings', JSON.stringify(settings));
+        }
+
+        function loadSettings() {
+            const saved = localStorage.getItem('trackerSettings');
+            if (saved) {
+                const settings = JSON.parse(saved);
+                document.getElementById('intervalSelect').value = settings.interval || 300;
+                document.getElementById('emailInput').value = settings.email || '';
+                state.checkCount = settings.checkCount || 0;
+                updateStats();
+            }
+        }
+
+        // Notification handling
+        function checkNotificationPermission() {
+            if ('Notification' in window) {
+                state.notificationsEnabled = Notification.permission === 'granted';
+                if (state.notificationsEnabled) {
+                    addLog('✓ Notifications enabled', 'success');
+                }
+            }
+        }
+
+        async function requestNotificationPermission() {
+            if (!('Notification' in window)) {
+                alert('This browser doesn\'t support notifications');
+                return;
+            }
+
+            const permission = await Notification.requestPermission();
+            state.notificationsEnabled = permission === 'granted';
+            
+            if (state.notificationsEnabled) {
+                addLog('✓ Notifications enabled successfully!', 'success');
+                showNotification('Test Notification', 'Notifications are working! You\'ll get alerts when RTX 5090 is in stock.');
+            } else {
+                addLog('❌ Notification permission denied', 'error');
+            }
+        }
+
+        function showNotification(title, body) {
+            if (state.notificationsEnabled && 'Notification' in window) {
+                const notification = new Notification(title, {
+                    body: body,
+                    icon: '🎮',
+                    badge: '🎮',
+                    tag: 'rtx5090',
+                    requireInteraction: true
+                });
+
+                notification.onclick = () => {
+                    window.open(CONFIG.checkUrl, '_blank');
+                    notification.close();
+                };
+
+                // Vibrate if supported
+                if ('vibrate' in navigator) {
+                    navigator.vibrate([200, 100, 200]);
+                }
+            }
+        }
+
+        // Stock checking
+        async function checkStock() {
+            const statusEl = document.getElementById('statusIndicator');
+            statusEl.className = 'status-indicator status-checking';
+            statusEl.innerHTML = '🔍 Checking...';
+
+            addLog('Checking NVIDIA marketplace...', 'info');
+
+            try {
+                // Use CORS proxy to fetch the page
+                const response = await fetch(CONFIG.corsProxy + encodeURIComponent(CONFIG.checkUrl));
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+
+                const html = await response.text();
+                const hasRTX5090 = html.toLowerCase().includes(CONFIG.searchTerm);
+
+                state.checkCount++;
+                updateStats();
+                saveSettings();
+
+                if (hasRTX5090) {
+                    // Check for stock indicators
+                    const inStockKeywords = [
+                        'in stock', 
+                        'varastossa', 
+                        'add to cart', 
+                        'lisää ostoskoriin',
+                        'buy now',
+                        'osta nyt'
+                    ];
+
+                    const isInStock = inStockKeywords.some(keyword => 
+                        html.toLowerCase().includes(keyword)
+                    );
+
+                    if (isInStock) {
+                        handleInStock();
+                    } else {
+                        statusEl.className = 'status-indicator status-out';
+                        statusEl.innerHTML = '❌ Out of Stock';
+                        addLog('RTX 5090 found but out of stock', 'info');
+                    }
+                } else {
+                    statusEl.className = 'status-indicator status-out';
+                    statusEl.innerHTML = '📦 Not Listed Yet';
+                    addLog('RTX 5090 not found on page', 'info');
+                }
+
+            } catch (error) {
+                statusEl.className = 'status-indicator status-out';
+                statusEl.innerHTML = '⚠️ Check Failed';
+                addLog(`Error: ${error.message}`, 'error');
+                
+                // Fallback: open page directly if CORS fails
+                if (error.message.includes('CORS') || error.message.includes('fetch')) {
+                    addLog('CORS blocked. Opening page directly...', 'info');
+                    window.open(CONFIG.checkUrl, '_blank');
+                }
+            }
+        }
+
+        function handleInStock() {
+            const statusEl = document.getElementById('statusIndicator');
+            statusEl.className = 'status-indicator status-in';
+            statusEl.innerHTML = '🚨 IN STOCK! 🚨';
+            
+            addLog('🎉 RTX 5090 IS IN STOCK!', 'success');
+            
+            // Show notification
+            showNotification(
+                '🚨 RTX 5090 IN STOCK!',
+                'RTX 5090 is available! Click to visit the store.'
+            );
+
+            // Send email if configured
+            const email = document.getElementById('emailInput').value;
+            if (email) {
+                sendEmailAlert(email);
+            }
+
+            // Open the page
+            window.open(CONFIG.checkUrl, '_blank');
+        }
+
+        async function sendEmailAlert(email) {
+            addLog(`Attempting to send email to ${email}...`, 'info');
+            
+            // Note: This requires a backend service to actually send emails
+            // For now, we'll just log it
+            addLog('Email alerts require a backend service (see README)', 'info');
+        }
+
+        // Tracking control
+        function toggleTracking() {
+            if (state.isTracking) {
+                stopTracking();
+            } else {
+                startTracking();
+            }
+        }
+
+        function startTracking() {
+            const interval = parseInt(document.getElementById('intervalSelect').value) * 1000;
+            
+            state.isTracking = true;
+            document.getElementById('startBtn').textContent = 'Stop Monitoring';
+            document.getElementById('startBtn').className = 'button button-danger';
+            
+            addLog(`Started monitoring (checking every ${interval/1000}s)`, 'success');
+            
+            // First check immediately
+            checkStock();
+            
+            // Then set up interval
+            state.intervalId = setInterval(checkStock, interval);
+
+            // Prevent screen sleep (if supported)
+            if ('wakeLock' in navigator) {
+                navigator.wakeLock.request('screen').catch(() => {});
+            }
+        }
+
+        function stopTracking() {
+            state.isTracking = false;
+            clearInterval(state.intervalId);
+            
+            document.getElementById('startBtn').textContent = 'Start Monitoring';
+            document.getElementById('startBtn').className = 'button button-primary';
+            document.getElementById('statusIndicator').className = 'status-indicator status-out';
+            document.getElementById('statusIndicator').innerHTML = '⏸️ Monitoring Stopped';
+            
+            addLog('Monitoring stopped', 'info');
+        }
+
+        function checkNow() {
+            addLog('Manual check requested', 'info');
+            checkStock();
+        }
+
+        // Logging
+        function addLog(message, type = 'info') {
+            const logContainer = document.getElementById('logContainer');
+            const entry = document.createElement('div');
+            const timestamp = new Date().toLocaleTimeString();
+            
+            entry.className = `log-entry ${type}`;
+            entry.textContent = `[${timestamp}] ${message}`;
+            
+            logContainer.insertBefore(entry, logContainer.firstChild);
+            
+            // Keep only last 50 entries
+            while (logContainer.children.length > 50) {
+                logContainer.removeChild(logContainer.lastChild);
+            }
+        }
+
+        function clearLog() {
+            document.getElementById('logContainer').innerHTML = '<div class="log-entry">Log cleared</div>';
+        }
+
+        // Stats
+        function updateStats() {
+            document.getElementById('checkCount').textContent = state.checkCount;
+            document.getElementById('lastCheck').textContent = new Date().toLocaleTimeString();
+        }
+
+        // PWA Install
+        function showInstallPromptIfNeeded() {
+            const isStandalone = window.matchMedia('(display-mode: standalone)').matches;
+            const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+            
+            if (!isStandalone && isIOS) {
+                document.getElementById('installPrompt').classList.add('show');
+            }
+        }
+
+        function showInstallInstructions() {
+            alert(
+                '📱 To install this app on your iPhone:\n\n' +
+                '1. Tap the Share button (⬆️) at the bottom\n' +
+                '2. Scroll down and tap "Add to Home Screen"\n' +
+                '3. Tap "Add" in the top right\n\n' +
+                'The app will then work like a native app!'
+            );
+        }
+
+        // Save state before unload
+        window.addEventListener('beforeunload', () => {
+            saveSettings();
+        });
+    </script>
+</body>
+</html>
